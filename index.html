@@ -109,7 +109,7 @@ dialog::backdrop{background:#000a;-webkit-backdrop-filter:blur(10px);backdrop-fi
 </head>
 <body>
 <main>
-<header><h1>Casas</h1><button id="nueva">+ Casa</button><button id="menuBtn" aria-label="Menú">…</button></header>
+<header><h1>Casas</h1><button id="menuBtn" aria-label="Menú">…</button></header>
 <style>
 #ciudades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#1c1c1e;border-radius:12px;padding:3px;margin:-6px 0 14px}
 #ciudades button{min-height:38px;border-radius:9px;background:none;color:#8e8e93;font-size:min(3.7vw,15px);font-weight:600;padding:0 4px;white-space:nowrap}
@@ -139,7 +139,7 @@ dialog::backdrop{background:#000a;-webkit-backdrop-filter:blur(10px);backdrop-fi
     <h2 id="dlgTitulo">Nueva casa</h2>
     <label for="fNombre">Nombre</label>
     <input type="text" id="fNombre" maxlength="40" required autocomplete="off">
-    <fieldset><legend>Ciudad</legend><div class="ciudadSel" id="fCiudad"><button type="button" data-c="LS">Los Santos</button><button type="button" data-c="SF">San Fierro</button><button type="button" data-c="LV">Las Venturas</button></div></fieldset>
+    <fieldset hidden><legend>Ciudad</legend><div class="ciudadSel" id="fCiudad"><button type="button" data-c="LS">Los Santos</button><button type="button" data-c="SF">San Fierro</button><button type="button" data-c="LV">Las Venturas</button></div></fieldset>
     <fieldset><legend>Color de identificación</legend><div class="colores" id="colores" role="radiogroup"></div></fieldset>
     <fieldset id="fTiempo"><legend>Tiempo restante (cámbialo solo para corregirlo)</legend>
       <div class="dosc">
@@ -147,7 +147,7 @@ dialog::backdrop{background:#000a;-webkit-backdrop-filter:blur(10px);backdrop-fi
         <label hidden>Segundos<input type="number" id="fSeg" min="0" max="59" inputmode="numeric"></label>
       </div>
     </fieldset>
-    <div class="fila" id="fExtra"><button type="button" id="fLiberar">Marcar disponible</button><button type="button" id="fBorrar" class="peligro">Eliminar</button></div>
+    <div class="fila" id="fExtra"><button type="button" id="fLiberar">Marcar disponible</button><button type="button" id="fBorrar" class="peligro" hidden>Eliminar</button></div>
     <div class="fila"><button type="button" id="fCancelar">Cancelar</button><button class="pri">Guardar</button></div>
   </form>
 </dialog>
@@ -405,6 +405,20 @@ const ordenar=()=>{const ahora=Date.now();return Object.values(casas).sort((a,b)
 let firma='';
 const CIUDAD={LS:'Los Santos',SF:'San Fierro',LV:'Las Venturas'};
 /* Casas sin ciudad guardada: los barrios de Los Santos van ahí, el resto a Las Venturas. */
+/* Casas fijas por ciudad. Las que ya existían con el mismo nombre conservan su tiempo. */
+const FIJAS=[['ls-colina','Colina','LS','verde'],['ls-low','Low','LS','verde'],['ls-corona','Corona','LS','verde'],
+  ['sf-q1','Q1','SF','celeste'],['sf-q2','Q2','SF','celeste'],['sf-q3','Q3','SF','celeste'],['sf-q4','Q4','SF','celeste'],
+  ['lv-c1','C1','LV','blanco'],['lv-c2','C2','LV','blanco'],['lv-c3','C3','LV','blanco'],['lv-c4','C4','LV','blanco'],['lv-c5','C5','LV','blanco']];
+function asegurarFijas(){
+  if(!(sincronizado||modoNube==='local'||modoNube==='error'))return;
+  const usadas=new Set(), t=Date.now();
+  FIJAS.forEach(([key,nombre,ciudad,color],i)=>{
+    let h=Object.values(casas).find(x=>x.p===key&&!usadas.has(x.id))||Object.values(casas).find(x=>!x.p&&!usadas.has(x.id)&&String(x.name).trim().toLowerCase()===nombre.toLowerCase());
+    if(h){usadas.add(h.id);if(h.p!==key||h.ciudad!==ciudad)poner(h.id,{...h,p:key,ciudad});}
+    else{usadas.add(key);poner(key,{id:key,p:key,name:nombre,ciudad,color,end:t-FIJAS.length+i,dur:0,created:i});vistas[key]=true;}
+  });
+  for(const id of Object.keys(casas))if(!usadas.has(id))poner(id,null);
+}
 const ciudadDe=h=>h.ciudad||(/corona|low|colina|seville|idlewood|ganton|willowfield|jefferson/i.test(h.name)?'LS':'LV');
 let tab='LS'; try{const g=localStorage.getItem('casas.tab');if(CIUDAD[g])tab=g;}catch(e){}
 function pintarTabs(todas,ahora){
@@ -416,6 +430,7 @@ function pintarTabs(todas,ahora){
 }
 $('ciudades').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.c;try{localStorage.setItem('casas.tab',tab);}catch(x){}render();};
 function render(){
+  asegurarFijas();
   const ahora=Date.now(), todas=ordenar(), lista=todas.filter(h=>ciudadDe(h)===tab), recien=[];
   pintarTabs(todas,ahora);
   for(const h of todas){
@@ -535,7 +550,7 @@ $('fBorrar').onclick=()=>{
   if(h){poner(h.id,null);avisar(h.name+' eliminada',[h.id,{...h}]);}
   $('dlg').close();render();
 };
-$('nueva').onclick=()=>abrir();
+
 $('menuBtn').onclick=()=>{$('bReiniciar').textContent='Reiniciar todas';$('bReiniciar').hidden=!Object.keys(casas).length;$('listaEditar').hidden=true;$('bEditar').hidden=!Object.keys(casas).length;$('menu').showModal();};
 $('bEditar').onclick=()=>{
   $('listaEditar').replaceChildren(...ordenar().map(h=>{
