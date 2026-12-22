@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Cola de casas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Russo+One&display=swap">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Casas">
+<style>
+:root{--bg:#000;--tile:#1c1c1e;--line:#242426;--card:#121214;--tx:#f2f2f2;--mut:#8e8e93;--ok:#5fd68a;--warn:#e0b04a;--bad:#ff6b63;--sec:#7f9a8f}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);color-scheme:dark}
+body{background:var(--bg);color:var(--tx);font:16px/1.3 ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,Nunito,"Segoe UI",Roboto,sans-serif;padding:calc(14px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 250px calc(20px + env(safe-area-inset-left))}
+main{max-width:520px;margin:0 auto}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:var(--tile);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;touch-action:manipulation}
+button:active{opacity:.6}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:2px solid #4c93ff;outline-offset:2px}
+.pri{background:#f2f2f2;color:#111}
+[hidden]{display:none!important}
+html.volteado{height:100%;overflow:hidden;transform:rotate(180deg)}
+html.volteado body{height:100%;overflow-y:auto}
+html.volteado dialog{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;align-items:center;gap:4px;margin-bottom:20px}
+h1{font-size:34px;flex:1}
+header button{background:none;font-size:17px;padding:0 10px}
+#menuBtn{font-size:26px;min-width:44px}
+h2.sec{color:var(--sec);font-size:13px;letter-spacing:.12em;margin-bottom:4px}
+#bloqueSig{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.casa{display:flex;align-items:center;border-radius:10px;position:relative}
+.casa button{background:none;border-radius:10px;-webkit-tap-highlight-color:transparent}
+.casa button:active{opacity:1}
+.sel-btn{flex:1;min-width:0;display:grid;align-items:center;text-align:left;padding:0;min-height:60px;grid-template-columns:12px 30px minmax(0,1fr) auto auto;grid-template-areas:"punto marca nom tiempo ban" "punto marca sub tiempo ban";column-gap:12px;row-gap:1px}
+.punto{grid-area:punto}.marca{grid-area:marca}.nom{grid-area:nom;align-self:end}.tiempo{grid-area:tiempo}.ban{grid-area:ban}
+.punto{width:7px;height:7px;border-radius:50%;background:var(--mut)}
+.marca{width:30px;height:30px;border-radius:8px}
+.nom{font-size:24px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:36px}
+.tiempo{font-size:25px;font-weight:700;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
+.tiempo small{font-size:.8em;font-weight:500;color:#6c6c70}
+.ban{font-size:17px}
+.ok .tiempo{color:var(--ok)}
+.sel-btn{padding-right:100px}
+.trans{position:absolute;right:50px;top:50%;transform:translateY(-50%);width:44px;text-align:center;pointer-events:none;line-height:1;font-variant-numeric:tabular-nums}
+.trans b{display:block;font-size:17px;font-weight:700;color:#c7c7cc}.trans small{font-size:10px;font-weight:700;color:#6c6c70;letter-spacing:.04em}
+.aro{position:absolute;right:2px;top:50%;width:44px;height:44px;margin-top:-22px;pointer-events:none}
+.aro circle{fill:none;stroke-width:3}
+.aro .fondo{stroke:#2c2c2e}
+.aro .prog{stroke:#fff;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}
+.aro .chk{fill:none;stroke:var(--ok);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .4s}
+.pronto .aro .prog{stroke:var(--warn)}
+.ok .aro .prog{stroke:var(--ok)}
+.ok .aro .chk{opacity:1}
+.ventana .tiempo{color:var(--warn)!important}
+.ventana .aro .prog{stroke:var(--warn)}
+.ventana .aro .rest{fill:var(--warn)}
+.aro .rest{fill:#fff;font:700 8.6px ui-rounded,"SF Pro Rounded",-apple-system,Nunito,sans-serif;font-variant-numeric:tabular-nums}
+.pronto .aro .rest{fill:var(--warn)}
+.casa.ok .tiempo{font-size:22px}
+#sig .casa.ok .tiempo{font-size:26px}
+@media(max-width:340px){#sig .casa.ok .tiempo{font-size:22px}}
+#sig .sel-btn{grid-template-columns:42px minmax(48px,auto) auto auto;justify-content:start;grid-template-areas:"marca nom tiempo ban" "marca sub sub sub";column-gap:12px;row-gap:0;min-height:72px}
+#sig .punto{display:none}
+#sig .marca{grid-area:marca;width:42px;height:42px;align-self:start;margin-top:12px}
+#sig .nom{grid-area:nom;font-size:34px}
+#sig .tiempo{grid-area:tiempo;font-size:34px}
+#sig .ban{grid-area:ban}
+.casa .sub{display:block;grid-area:sub;align-self:start;color:var(--mut);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.casa.ok .sub{color:var(--ok)}.casa.ventana .sub{color:var(--warn)}
+#sig .sub{display:block;grid-area:sub}
+#vacio{color:var(--mut);text-align:center;padding-top:40px}
+#vacio button{margin-top:14px;color:var(--tx)}
+dialog{margin:auto;width:min(420px,calc(100vw - 24px));background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:24px;padding:20px}
+dialog::backdrop{background:#000b}
+dialog label,legend{display:block;color:var(--mut);font-size:13px;margin:14px 0 6px}
+dialog input[type=text],dialog input[type=number]{width:100%;background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+fieldset{border:0}
+.colores{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.colores button{aspect-ratio:1;min-height:0;height:auto;border-radius:50%;border:2px solid transparent;padding:0}
+.colores button[aria-checked=true]{border-color:#4c93ff;box-shadow:0 0 0 2px #4c93ff}
+.dosc{display:flex;gap:10px}.dosc label{flex:1;margin-top:0}
+.fila{display:flex;gap:8px;margin-top:18px}.fila button{flex:1}
+.peligro{color:#ff8585}
+#aviso{position:fixed;left:12px;right:12px;bottom:calc(170px + env(safe-area-inset-bottom));max-width:460px;margin:auto;background:#2c2c2e;border-radius:14px;padding:6px 6px 6px 16px;min-height:52px;display:flex;align-items:center;gap:10px;z-index:30}
+#aviso.forzando span{color:#ff4d4d;font-weight:700}
+#aviso span{flex:1;min-width:0;overflow-wrap:anywhere}
+.pila{display:grid;gap:8px;margin-top:14px}
+dialog::backdrop{background:#000a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#ficha{width:min(320px,calc(100vw - 40px));text-align:center;outline:none}
+#xCerrar{position:absolute;top:6px;right:6px;background:none;color:var(--mut);min-width:44px;padding:0}
+.quien{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}
+#fichaColor{width:30px;height:30px;border-radius:3px;flex:none}
+#fichaNombre{font-size:32px;min-width:0;overflow-wrap:anywhere}
+#fichaTiempo{font-size:34px;margin:6px 0 4px}
+#fichaTiempo.libre{color:var(--ok)}
+#ficha .pila button{min-height:52px;font-size:17px}
+#xForzar{background:#23803f;color:#fff}
+#xMas{background:#c0352b;color:#fff}
+#estado,#fichaInfo{color:var(--mut);font-size:14px;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Casas</h1><button id="nueva">+ Casa</button><button id="menuBtn" aria-label="Menú">…</button></header>
+<style>
+#ciudades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#1c1c1e;border-radius:12px;padding:3px;margin:-6px 0 14px}
+#ciudades button{min-height:38px;border-radius:9px;background:none;color:#8e8e93;font-size:min(3.7vw,15px);font-weight:600;padding:0 4px;white-space:nowrap}
+#ciudades button[aria-pressed=true]{background:#3a3a3c;color:#fff}
+#ciudades small{color:#5fd68a;font-weight:700;margin-left:4px}
+.ciudadSel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ciudadSel button{padding:0 4px;font-size:14px}
+.ciudadSel button[aria-pressed=true]{background:#f2f2f2;color:#111}
+</style>
+<nav id="ciudades" aria-label="Ciudad"><button data-c="LS" aria-pressed="true">Los Santos<small></small></button><button data-c="SF" aria-pressed="false">San Fierro<small></small></button><button data-c="LV" aria-pressed="false">Las Venturas<small></small></button></nav>
+<section id="vacio" hidden><p id="vacioTxt">Sin casas</p><button id="ejemplo" hidden>Cargar C1–C4</button></section>
+<div id="tablero" hidden>
+  <div id="lista" role="list" aria-label="Casas por prioridad"></div>
+</div>
+</main>
+<dialog id="menu" aria-label="Menú"><h2>Menú</h2><p id="estado" role="status"></p>
+  <div class="pila" id="listaEditar" hidden></div>
+  <div class="pila"><button id="bReiniciar" style="color:#ff8585">Reiniciar todas</button><button id="bEditar">Editar casas</button><button id="voltear" aria-pressed="false">Voltear pantalla: no</button><button id="sonido" aria-pressed="false">Sonido: apagado</button><button id="bCopiar">Copiar mis casas</button><button id="bPegar">Pegar casas</button><button id="menuCerrar">Cerrar</button></div></dialog>
+<dialog id="ficha" aria-labelledby="fichaNombre" tabindex="-1" autofocus>
+  <button id="xCerrar" aria-label="Cerrar">✕</button>
+  <div class="quien"><i id="fichaColor"></i><h2 id="fichaNombre"></h2></div>
+  <p id="fichaTiempo" class="tiempo"></p>
+  <div class="pila"><button id="xForzar">Forzar cerradura</button><button id="xMas">Reiniciar contador</button><button id="xAlerta" hidden>Alertada por los vecinos</button><button id="xHora">Poner hora de forzada</button></div>
+</dialog>
+<dialog id="dlg" aria-labelledby="dlgTitulo">
+  <form id="form">
+    <h2 id="dlgTitulo">Nueva casa</h2>
+    <label for="fNombre">Nombre</label>
+    <input type="text" id="fNombre" maxlength="40" required autocomplete="off">
+    <fieldset><legend>Ciudad</legend><div class="ciudadSel" id="fCiudad"><button type="button" data-c="LS">Los Santos</button><button type="button" data-c="SF">San Fierro</button><button type="button" data-c="LV">Las Venturas</button></div></fieldset>
+    <fieldset><legend>Color de identificación</legend><div class="colores" id="colores" role="radiogroup"></div></fieldset>
+    <fieldset id="fTiempo"><legend>Tiempo restante (cámbialo solo para corregirlo)</legend>
+      <div class="dosc">
+        <label>Minutos<input type="number" id="fMin" min="0" max="999" inputmode="numeric"></label>
+        <label hidden>Segundos<input type="number" id="fSeg" min="0" max="59" inputmode="numeric"></label>
+      </div>
+    </fieldset>
+    <div class="fila" id="fExtra"><button type="button" id="fLiberar">Marcar disponible</button><button type="button" id="fBorrar" class="peligro">Eliminar</button></div>
+    <div class="fila"><button type="button" id="fCancelar">Cancelar</button><button class="pri">Guardar</button></div>
+  </form>
+</dialog>
+<dialog id="dlgHora" aria-labelledby="hTitulo">
+  <form id="formHora">
+    <h2 id="hTitulo">¿A qué hora la forzaste?</h2>
+    <label for="hHora">Hora en que forzaste la cerradura</label>
+    <input type="time" id="hHora" required style="width:100%;background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:56px;font-size:28px">
+    <label hidden><input type="checkbox" id="hExtra"> Sumar 15 min extra</label>
+    <p id="hVista" role="status" style="margin-top:14px;font-size:18px;font-weight:700"></p>
+    <div class="fila"><button type="button" id="hCancelar">Cancelar</button><button class="pri" id="hOk">Iniciar tiempo</button></div>
+  </form>
+</dialog>
+<style>
+#rapidos{position:fixed;left:0;right:0;bottom:0;background:#000;padding:12px 16px calc(44px + env(safe-area-inset-bottom));z-index:5}
+#rapidos .par{display:grid;grid-template-columns:minmax(0,1fr) 78px minmax(0,1fr);align-items:center;gap:10px;max-width:520px;margin:0 auto}
+.rap{position:relative;min-height:104px;border-radius:30px;background:#141416;padding:0 12px;display:flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background .4s}
+.rap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.rap .fon,.rap .pro{fill:none;stroke-width:4}
+.rap .fon{stroke:#2a2a2c}
+.rap .pro{stroke:#e0b04a;stroke-linecap:round;opacity:0}
+.rap .val{position:relative;font-size:min(9vw,40px);font-weight:700;font-variant-numeric:tabular-nums;color:#8e8e93;transition:color .3s}
+.rap.on{background:#19160c}
+.rap[data-i="0"] .pro{stroke:#2f7bff}
+.rap[data-i="0"].on{background:#0b1730}
+.rap.on .pro{opacity:1}
+.rap.on .val{color:#fff}
+.rap.on.pronto .pro{stroke:#ff6b63}
+.rap.listo{background:#143820}.rap.listo .val{color:var(--ok)}.rap.listo .fon{stroke:var(--ok)}
+#rapidos .rap.preg .val{font-size:24px;color:#ff8585;animation:none}
+#crono{width:78px;height:78px;border-radius:50%;padding:0;background:#141416;border:2px solid #2a2a2c;color:#8e8e93;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+#crono.on{color:#fff;border-color:#fff}
+#crono.pausa{color:#fff;border-color:#8e8e93}
+#reloj{display:flex;flex-direction:column;align-items:center;line-height:1.15;font-variant-numeric:tabular-nums;margin:0 0 10px}
+#rHora{font-size:20px;font-weight:600;color:#e8e8ea;letter-spacing:.02em}
+#rSeg{font-size:15px;font-weight:700;color:#f3dc7a}
+@keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.rap:active{opacity:1}
+</style>
+<section id="rapidos" aria-label="Temporizadores rápidos"><div id="reloj" aria-live="off"><span id="rHora"></span><span id="rSeg"></span></div><div class="par" id="rapPar"></div></section>
+<dialog id="dlgRap" aria-labelledby="rapTitulo"><form id="formRap">
+  <h2 id="rapTitulo">Duración</h2>
+  <label for="rapMin">Minutos</label>
+  <input type="number" id="rapMin" min="1" max="180" inputmode="numeric" required>
+  <div class="fila"><button type="button" id="rapCancelar">Cancelar</button><button class="pri">Guardar</button></div>
+</form></dialog>
+<style>
+#forzando{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#000a;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:fzIn .3s ease-out;cursor:pointer}
+#forzando[hidden]{display:none}
+#forzando:not([hidden]) ~ #aviso{display:none}
+#forzando small{margin-top:18px;font-size:13px;color:#8e8e93}
+#forzando b{display:block;white-space:nowrap;font:400 clamp(22px,6.4vw,44px)/1.2 "Russo One",Impact,"Arial Black",sans-serif;letter-spacing:.03em;color:#d0141e;-webkit-text-stroke:4px #000;paint-order:stroke fill;text-shadow:2px 3px 0 #000;padding:10px 0;animation:fzPulso 1.2s ease-in-out infinite}
+@keyframes fzPulso{50%{transform:scale(1.04)}}
+#forzando span{display:inline-block;margin-top:10px;font-size:15px;font-weight:700;color:#fff;background:#000c;border-radius:99px;padding:4px 12px}
+@keyframes fzIn{from{opacity:0}to{opacity:1}}
+</style>
+<style>
+#estrellas{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;gap:3vw;padding-bottom:14vh;pointer-events:none;background:#0009;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:estFondo 1.8s ease forwards}
+#estrellas[hidden]{display:none}
+#estrellas svg{width:min(17vw,84px);stroke-width:7;height:auto;fill:#d9a93a;stroke:#000;stroke-width:6;stroke-linejoin:round;filter:drop-shadow(3px 4px 0 #000);animation:estrella 1.8s cubic-bezier(.2,.8,.2,1) forwards}
+#estrellas svg+svg{animation-delay:.08s}
+@keyframes estFondo{0%{opacity:0}15%{opacity:1}65%{opacity:1}100%{opacity:0}}
+@keyframes estrella{0%{opacity:0;transform:scale(.4) rotate(-20deg)}18%{opacity:1;transform:scale(1.12) rotate(0)}30%{transform:scale(1)}65%{opacity:1;transform:scale(1);filter:drop-shadow(3px 4px 0 #000) blur(0)}100%{opacity:0;transform:scale(1.35);filter:drop-shadow(3px 4px 0 #000) blur(8px)}}
+</style>
+<div id="estrellas" aria-hidden="true" hidden><svg viewBox="0 0 100 96"><path d="M50 4l13.6 29.6 32.4 3.6-24.2 21.9 6.8 31.9L50 74.6 21.4 91l6.8-31.9L4 37.2l32.4-3.6z"/></svg><svg viewBox="0 0 100 96"><path d="M50 4l13.6 29.6 32.4 3.6-24.2 21.9 6.8 31.9L50 74.6 21.4 91l6.8-31.9L4 37.2l32.4-3.6z"/></svg></div>
+<style>
+#libre{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;padding:0 10px 14vh;text-align:center;background:#000a;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:libreAnim 3s ease forwards;cursor:pointer}
+#libre[hidden]{display:none}
+#libre p{white-space:nowrap;font-size:min(3.05vw,24px);font-weight:700;line-height:1.3;color:#fff;text-shadow:2px 2px 0 #000}
+#libre .azul{color:#3b8cff}#libre .verde{color:#2fd35a}
+@keyframes libreAnim{0%{opacity:0}12%{opacity:1}82%{opacity:1}100%{opacity:0}}
+</style>
+<div id="libre" role="status" hidden><p>La <span class="azul">policía</span> dejó de buscarte, ahora <span class="verde">puedes robar</span> otro negocio.</p></div>
+<div id="forzando" role="status" hidden><b>FORZANDO CERRADURA</b></div>
+<dialog id="dlgPegar" aria-labelledby="pTitulo"><form id="formPegar">
+  <h2 id="pTitulo">Pegar casas</h2>
+  <label for="pTexto">Pega aquí lo que copiaste con «Copiar mis casas»</label>
+  <textarea id="pTexto" rows="5" style="width:100%;background:var(--tile);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font:13px ui-monospace,monospace"></textarea>
+  <p id="pError" style="color:#ff8585;font-size:14px;margin-top:8px"></p>
+  <div class="fila"><button type="button" id="pCancelar">Cancelar</button><button class="pri">Pegar</button></div>
+</form></dialog>
+<div id="aviso" role="status" hidden><span></span><button id="deshacer">Deshacer</button></div>
+<script>
+(()=>{
+const MIN=60000, ESPERA=30*MIN /* abre como pronto a los 30 min */, VENTANA=15*MIN /* y seguro a los 45 */, EXTRA=15*MIN, PRONTO=5*MIN, KEY='casas.v1';
+const COLORES={blanco:'#e5e5e5',amarillo:'#f4c542',naranja:'#ef9234',rojo:'#cf3b2b',azul:'#3f86f0',verde:'#4cbb5f',morado:'#9b6ae0',
+  rosa:'#ff5fa2',coral:'#ff7a5c',dorado:'#d4a537',lima:'#a7d93f',menta:'#5fd6b0',turquesa:'#2bb3c0',celeste:'#6ccaff',indigo:'#5b5fe0',lavanda:'#c39cf2',marron:'#a0703f',gris:'#8e8e93',vino:'#8e2b3f',grafito:'#4a4a4f'};
+const CASA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9.5 21v-6.5h5V21"/></svg>';
+const $=id=>document.getElementById(id);
+
+let casas={}, dirty={}, sonido=false;
+function leerLocal(){
+  try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');casas=s.casas||{};dirty=s.dirty||{};sonido=!!s.sonido;}catch(e){}
+}
+let localOk=true;
+function guardarLocal(){
+  try{localStorage.setItem(KEY,JSON.stringify({casas,dirty,sonido}));localOk=true;}catch(e){localOk=false;}
+}
+leerLocal();
+
+/* ---------- nube (db privada por persona) ---------- */
+let col=null, sincronizado=false, modoNube='conectando';
+const enVuelo=new Set();
+function estado(){
+  const t={conectando:'Conectando el guardado…',nube:'Guardado automático en tu cuenta',
+    local:localOk?'Guardado solo en este dispositivo':'⚠️ Este navegador no permite guardar: no cierres la página',
+    error:'Sin conexión con tu cuenta: los cambios quedan en este dispositivo'}[modoNube];
+  if($('estado').textContent!==t)$('estado').textContent=t;
+}
+async function flush(){
+  if(!col||!sincronizado)return;
+  for(const id of Object.keys(dirty)){
+    if(enVuelo.has(id))continue;
+    enVuelo.add(id);
+    const h=casas[id], sello=dirty[id];
+    (async()=>{
+      let ok=false;
+      try{ if(h) await col.doc(id).set({...h}); else await col.doc(id).delete(); ok=true; modoNube='nube'; }
+      catch(e){ modoNube='error'; }
+      enVuelo.delete(id);
+      if(ok){ if(dirty[id]===sello){delete dirty[id];guardarLocal();} else flush(); }
+      estado();
+    })();
+  }
+}
+async function conectar(){
+  const limite=setTimeout(()=>{if(!sincronizado){modoNube=col?'error':'local';estado();render();}},8000);
+  try{
+    if(!window.claude||!window.claude.use)throw 0;
+    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const uid=user&&await user.id();
+    if(!db||!uid)throw 0;
+    col=db.collection('data/users/'+uid);
+    col.onSnapshot(snap=>{
+      if(!sincronizado&&snap.metadata.fromCache)return;
+      const nuevas={};
+      snap.docs.forEach(d=>{const x=d.data();if(x&&typeof x.end==='number')nuevas[d.id]={...x,id:d.id};});
+      for(const id of Object.keys(dirty)){
+        const l=casas[id];
+        if(!l) delete nuevas[id];
+        else if(nuevas[id]&&nuevas[id].u>l.u) delete dirty[id];
+        else nuevas[id]=l;
+      }
+      casas=nuevas; sincronizado=true; clearTimeout(limite); modoNube='nube';
+      guardarLocal(); estado(); render(); flush();
+    },()=>{clearTimeout(limite);modoNube='error';estado();});
+  }catch(e){clearTimeout(limite);modoNube='local';estado();render();}
+}
+
+/* ---------- cambios ---------- */
+function poner(id,h){
+  const u=Date.now();
+  if(h)casas[id]={...h,u}; else delete casas[id];
+  dirty[id]=u+Math.random();
+  guardarLocal(); flush();
+}
+let tAviso=0, previo=null, roboFin=0, roboCasa='';
+const alertada=(h,ahora)=>h.alert>h.end&&h.end<=ahora&&h.end+VENTANA>ahora&&!!h.dur;
+function avisar(texto,deshacer){
+  /* Las acciones propias no muestran aviso; solo los avisos de tiempo (casa lista, temporizador terminado). */
+  previo=null; return; /* sin avisos en pantalla */
+  if(!roboFin||roboFin<=Date.now())$('aviso').classList.remove('forzando');
+  previo=deshacer||null;
+  $('aviso').querySelector('span').textContent=texto;
+  $('deshacer').hidden=!deshacer; $('aviso').hidden=false;
+  clearTimeout(tAviso); tAviso=setTimeout(()=>$('aviso').hidden=true,7000);
+}
+$('deshacer').onclick=()=>{
+  if(!previo)return;
+  if(previo.rap!==undefined){rapidos[previo.rap].end=null;guardarRap();$('aviso').hidden=true;pintarRap();return;}
+  roboFin=0; $('forzando').hidden=true;
+  for(const [id,h] of (Array.isArray(previo[0])?previo:[previo])){poner(id,h);
+  if(h)vistas[id]=h.end<=Date.now(); else delete vistas[id];}
+  $('aviso').hidden=true; render();
+};
+function accion(id,tipo){
+  const h=casas[id]; if(!h)return;
+  const ahora=Date.now(), antes={...h};
+  let n,msg;
+  if(tipo==='forzar'){
+    n={...h,end:ahora+ESPERA,dur:ESPERA,forced:ahora,ext:false,alert:null}; msg=h.name+': abre '+hora(n.end)+'–'+hora(n.end+VENTANA);
+    roboFin=ahora+20000; roboCasa=h.name; /* en el juego: «Forzando cerradura, espera 20 segundos» */
+  }else if(tipo==='reiniciar'){
+    /* Quita la cuenta: la casa queda disponible ahora, sin bandera ni alerta. */
+    n={...h,end:ahora,dur:0,ext:false,alert:null,forced:null}; msg=h.name+': contador reiniciado';
+  }else if(tipo==='alerta'){
+    /* El juego dijo «alertada por los vecinos»: aún no abre. Baja en la cola; a los 45 min queda segura. */
+    n={...h,alert:ahora}; msg=h.name+': alertada, segura a las '+hora(h.end+VENTANA);
+  }else{
+    /* +15 siempre sobre la hora original de disponibilidad (h.end, que se conserva aunque ya haya vencido),
+       nunca sobre la hora actual. Si el nuevo fin ya pasó, la casa sigue disponible. */
+    const fin=h.end+EXTRA;
+    n={...h,end:fin,dur:Math.max((h.dur||0)+EXTRA,fin-ahora),ext:true,alert:null};
+    msg=h.name+(fin>ahora?': +15 min, lista '+hora(fin):': +15 min, sigue disponible');
+  }
+  poner(id,n); vistas[id]=n.end<=ahora; avisar(msg,[id,antes]); render();
+}
+
+/* ---------- vista ---------- */
+const nodos={}, vistas={};
+let enFicha=null;
+function crear(id){
+  const el=document.createElement('div');
+  el.className='casa'; el.dataset.id=id; el.setAttribute('role','listitem');
+  el.innerHTML='<button class="sel-btn" data-a="sel"><i class="punto"></i><i class="marca"></i><span class="nom"></span><span class="tiempo"></span><span class="ban"></span><span class="sub"></span></button><span class="trans"><b></b><small></small></span><svg class="aro" viewBox="0 0 36 36" aria-hidden="true"><circle class="fondo" cx="18" cy="18" r="15"/><circle class="prog" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/><path class="chk" d="M12 18.5l4 4 8-8.5"/><text class="rest" x="18" y="18" text-anchor="middle" dominant-baseline="central"></text></svg>';
+  return el;
+}
+const hora=t=>new Date(t).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+const poneTexto=(el,t)=>{if(el.textContent!==t)el.textContent=t;};
+const ponerAttr=(el,a,v)=>{if(el.getAttribute(a)!==v)el.setAttribute(a,v);};
+const extendida=h=>h.ext!==undefined?h.ext:h.dur>ESPERA;
+function frase(h,ahora){
+  const resta=h.end-ahora;
+  if(resta>0)return 'Disponible en '+Math.ceil(resta/MIN)+' min';
+  const m=Math.floor(-resta/MIN);
+  return m<1?'Disponible ahora':'Disponible hace '+(m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min');
+}
+function pintar(el,h,ahora){
+  const resta=Math.max(0,h.end-ahora), c=COLORES[h.color]||COLORES.blanco;
+  /* Fases: espera (antes de 30 min) → ventana (puede abrir, 30–45) → disponible seguro (45+). */
+  const seguro=Math.max(0,h.end+VENTANA-ahora), enVentana=!resta&&seguro>0&&!!h.dur;
+  el.classList.toggle('ok',!resta&&!enVentana);
+  el.classList.toggle('ventana',enVentana);
+  el.classList.toggle('pronto',resta>0&&resta<=PRONTO);
+  /* Lleno al forzar y se vacía: restante / duración total del ciclo (incluye cada +15). En la ventana, lo que falta para los 45. */
+  const frac=resta?Math.min(1,resta/Math.max(h.dur||0,resta)):enVentana?seguro/VENTANA:1;
+  ponerAttr(el.querySelector('.prog'),'stroke-dashoffset',(100-frac*100).toFixed(1));
+  /* Minutos que faltan dentro del círculo (sin segundos). */
+  /* MM:SS a partir de la marca absoluta de fin y la hora del teléfono. */
+  const seg=Math.ceil((resta||(enVentana?seguro:0))/1000);
+  /* Minutos desde que se forzó (sigue contando aunque se alargue o ya esté disponible). */
+  const desde=h.forced||(h.dur?h.end-h.dur:0), mins=desde&&(resta>0||enVentana)?Math.max(0,Math.floor((ahora-desde)/MIN)):null; /* solo mientras la casa sigue en su ciclo */
+  poneTexto(el.querySelector('.trans b'),mins===null?'':String(mins));
+  poneTexto(el.querySelector('.trans small'),mins===null?'':'MIN');
+  poneTexto(el.querySelector('.rest'),seg?String(Math.floor(seg/60)).padStart(2,'0')+':'+String(seg%60).padStart(2,'0'):'');
+  el.querySelector('.marca').style.background=c;
+  poneTexto(el.querySelector('.nom'),String(h.name));
+  const num=el.querySelector('.tiempo'), t=resta?String(new Date(h.end).getMinutes()).padStart(2,'0'):'';
+  if(num.dataset.v!==t){
+    num.dataset.v=t;
+    if(resta){const x=document.createElement('small');x.textContent='xx:';num.replaceChildren(x,t);}else num.textContent=t;
+  }
+  const ban=resta&&extendida(h);
+  poneTexto(el.querySelector('.ban'),ban?'🏳️':'');
+  poneTexto(el.querySelector('.sub'),resta?'En espera':enVentana?(alertada(h,ahora)?'Alertada':'Puede abrir'):'Disponible');
+  el.querySelector('.sel-btn').setAttribute('aria-label',h.name+', '+(resta?'puede abrir al minuto '+t:enVentana?'puede abrir, segura a las '+hora(h.end+VENTANA):'disponible')+(ban?', extendida':''));
+}
+/* Prioridad: 1) disponibles, la que lleva más tiempo disponible primero; 2) en espera, menor tiempo restante primero. */
+const ordenar=()=>{const ahora=Date.now();return Object.values(casas).sort((a,b)=>{
+  const la=a.end<=ahora, lb=b.end<=ahora;
+  if(la!==lb)return la?-1:1;
+  if(la){const ka=alertada(a,ahora)?a.alert:a.end, kb=alertada(b,ahora)?b.alert:b.end; if(ka!==kb)return ka-kb;}
+  return a.end-b.end||(a.created||0)-(b.created||0)||a.id.localeCompare(b.id);
+});};
+let firma='';
+const CIUDAD={LS:'Los Santos',SF:'San Fierro',LV:'Las Venturas'};
+/* Casas sin ciudad guardada: los barrios de Los Santos van ahí, el resto a Las Venturas. */
+const ciudadDe=h=>h.ciudad||(/corona|low|colina|seville|idlewood|ganton|willowfield|jefferson/i.test(h.name)?'LS':'LV');
+let tab='LS'; try{const g=localStorage.getItem('casas.tab');if(CIUDAD[g])tab=g;}catch(e){}
+function pintarTabs(todas,ahora){
+  document.querySelectorAll('#ciudades button').forEach(b=>{
+    b.setAttribute('aria-pressed',b.dataset.c===tab);
+    const n=todas.filter(h=>ciudadDe(h)===b.dataset.c&&h.end<=ahora).length;
+    poneTexto(b.querySelector('small'),n?'· '+n:'');
+  });
+}
+$('ciudades').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.c;try{localStorage.setItem('casas.tab',tab);}catch(x){}render();};
+function render(){
+  const ahora=Date.now(), todas=ordenar(), lista=todas.filter(h=>ciudadDe(h)===tab), recien=[];
+  pintarTabs(todas,ahora);
+  for(const h of todas){
+    const libre=h.end<=ahora;
+    if(vistas[h.id]===false&&libre)recien.push(h.name);
+    vistas[h.id]=libre;
+  }
+  const nuevaFirma=tab+':'+lista.map(h=>h.id).join('|'), mover=nuevaFirma!==firma, cambioTab=!firma.startsWith(tab+':');
+  const antes={};
+  if(mover)for(const id in nodos)if(nodos[id].isConnected)antes[id]=nodos[id].getBoundingClientRect();
+  for(const id in nodos)if(!casas[id]){nodos[id].remove();delete nodos[id];delete vistas[id];}
+  const ids=new Set(lista.map(h=>h.id)); for(const id in nodos)if(!ids.has(id)&&nodos[id].isConnected)nodos[id].remove();
+  lista.forEach(h=>pintar(nodos[h.id]||(nodos[h.id]=crear(h.id)),h,ahora));
+  if(mover){
+    lista.forEach((h,i)=>{
+      const padre=$('lista'), pos=i;
+      if(padre.children[pos]!==nodos[h.id])padre.insertBefore(nodos[h.id],padre.children[pos]||null);
+    });
+    if(!cambioTab&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const id in antes){
+      const el=nodos[id]; if(!el||!el.animate)continue;
+      const r=el.getBoundingClientRect(), dy=antes[id].top-r.top;
+      if(dy)el.animate([{transform:'translateY('+dy+'px)',opacity:.5},{transform:'none',opacity:1}],{duration:400,easing:'cubic-bezier(.2,.8,.2,1)'});
+    }
+    firma=nuevaFirma;
+  }
+  $('tablero').hidden=!lista.length; $('vacio').hidden=!!lista.length;
+  poneTexto($('vacioTxt'),'Sin casas en '+CIUDAD[tab]);
+  /* Solo con la app totalmente vacía: nunca debe tocar casas que ya existen. */
+  $('ejemplo').hidden=!!todas.length||!(sincronizado||modoNube==='local'||modoNube==='error');
+  if(enFicha&&$('ficha').open){if(casas[enFicha])pintarFicha();else $('ficha').close();}
+  if(roboFin){
+    const q=Math.ceil((roboFin-ahora)/1000), sp=$('aviso').querySelector('span');
+    if(q>0){$('forzando').hidden=false;clearTimeout(tAviso);}
+    else finForzando();
+  }
+  if(recien.length){avisar('🟡 Puede abrir: '+recien.join(', '));if(sonido)pitar();}
+}
+
+/* ---------- sonido ---------- */
+let audio=null;
+function activarAudio(){
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume().catch(()=>{});}catch(e){}
+}
+function pitar(){
+  if(!audio)return;
+  [0,.22,.44].forEach((d,i)=>{
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;
+    o.frequency.value=[660,880,1175][i];
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
+    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.21);
+  });
+}
+function pintarSonido(){$('sonido').setAttribute('aria-pressed',sonido);$('sonido').textContent=sonido?'Sonido: encendido':'Sonido: apagado';}
+$('sonido').onclick=()=>{sonido=!sonido;guardarLocal();pintarSonido();if(sonido){activarAudio();pitar();}};
+addEventListener('pointerdown',()=>{if(sonido)activarAudio();});
+
+/* ---------- formulario ---------- */
+let editando=null, color='blanco', tiempoTocado=false, ciudadF='LS';
+function elegirCiudad(c){ciudadF=c;[...$('fCiudad').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));}
+$('fCiudad').onclick=e=>{const b=e.target.closest('button');if(b)elegirCiudad(b.dataset.c);};
+function elegir(c){color=c;[...$('colores').children].forEach(b=>b.setAttribute('aria-checked',b.dataset.c===c));}
+for(const c in COLORES){
+  const b=document.createElement('button');b.type='button';b.dataset.c=c;b.setAttribute('role','radio');b.setAttribute('aria-label',c);b.style.background=COLORES[c];b.onclick=()=>elegir(c);$('colores').append(b);
+}
+function abrir(id){
+  editando=id||null; tiempoTocado=false;
+  const h=id&&casas[id];
+  $('dlgTitulo').textContent=h?'Editar casa':'Nueva casa';
+  let n=Object.keys(casas).length+1; while(Object.values(casas).some(x=>x.name==='C'+n))n++;
+  $('fNombre').value=h?h.name:'C'+n;
+  elegir(h?h.color:Object.keys(COLORES)[(n-1)%7]);
+  elegirCiudad(h?ciudadDe(h):tab);
+  const s=h?Math.ceil(Math.max(0,h.end-Date.now())/1000):0;
+  $('fMin').value=Math.ceil(s/60);$('fSeg').value=0;
+  $('fTiempo').hidden=$('fExtra').hidden=!h;
+  $('fBorrar').textContent='Eliminar';
+  $('dlg').showModal();
+}
+$('fMin').oninput=$('fSeg').oninput=()=>tiempoTocado=true;
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const nombre=$('fNombre').value.trim(); if(!nombre){$('fNombre').value='';$('form').reportValidity();return;}
+  const ahora=Date.now();
+  if(editando){
+    const h=casas[editando];
+    if(h){
+      const n={...h,name:nombre,color,ciudad:ciudadF};
+      if(tiempoTocado){
+        n.forced=null;n.ext=extendida(h);
+        const r=(Math.max(0,+$('fMin').value||0)*60+Math.max(0,+$('fSeg').value||0))*1000;
+        if(r){n.end=ahora+r;n.dur=Math.max(r,h.end>ahora?h.dur:ESPERA);vistas[h.id]=false;}
+        else if(h.end>ahora){n.end=ahora;vistas[h.id]=true;}
+      }
+      poner(h.id,n); avisar('Cambios guardados',[h.id,{...h}]);
+    }
+  }else{
+    const id='c'+ahora.toString(36)+Math.random().toString(36).slice(2,6);
+    poner(id,{id,name:nombre,color,ciudad:ciudadF,end:ahora,dur:0,created:ahora});
+    if(ciudadF!==tab){tab=ciudadF;try{localStorage.setItem('casas.tab',tab);}catch(x){}}
+  }
+  $('dlg').close(); render();
+};
+/* Al terminar el letrero, vuelve a mostrar el aviso con Deshacer unos segundos. */
+function finForzando(){roboFin=0;$('forzando').hidden=true;}
+$('forzando').onclick=finForzando;
+$('libre').onclick=()=>$('libre').hidden=true;
+$('fCancelar').onclick=()=>$('dlg').close();
+$('fLiberar').onclick=()=>{
+  const h=casas[editando];
+  const ahora=Date.now();
+  if(h&&(h.end>ahora||h.dur||h.alert||h.ext)){poner(h.id,{...h,end:ahora,dur:0,ext:false,alert:null,forced:null});vistas[h.id]=true;avisar(h.name+': marcada disponible',[h.id,{...h}]);}
+  $('dlg').close();render();
+};
+$('fBorrar').onclick=()=>{
+  if($('fBorrar').textContent==='Eliminar'){$('fBorrar').textContent='¿Seguro? Eliminar';return;}
+  const h=casas[editando];
+  if(h){poner(h.id,null);avisar(h.name+' eliminada',[h.id,{...h}]);}
+  $('dlg').close();render();
+};
+$('nueva').onclick=()=>abrir();
+$('menuBtn').onclick=()=>{$('bReiniciar').textContent='Reiniciar todas';$('bReiniciar').hidden=!Object.keys(casas).length;$('listaEditar').hidden=true;$('bEditar').hidden=!Object.keys(casas).length;$('menu').showModal();};
+$('bEditar').onclick=()=>{
+  $('listaEditar').replaceChildren(...ordenar().map(h=>{
+    const b=document.createElement('button');b.textContent=h.name;
+    b.onclick=()=>{$('menu').close();abrir(h.id);};return b;
+  }));
+  $('listaEditar').hidden=false;$('bEditar').hidden=true;
+};
+/* Deja todas las casas disponibles ahora: sin cuenta, sin bandera ni alerta. Pide un segundo toque y se puede deshacer. */
+$('bReiniciar').onclick=()=>{
+  if($('bReiniciar').textContent==='Reiniciar todas'){$('bReiniciar').textContent='¿Seguro? Toca otra vez';return;}
+  const ahora=Date.now(), antes=Object.values(casas).map(h=>[h.id,{...h}]);
+  antes.forEach(([id,h],i)=>{poner(id,{...h,end:ahora-antes.length+i,dur:0,forced:null,ext:false,alert:null});vistas[id]=true;});
+  roboFin=0; $('menu').close(); avisar('Todas las casas reiniciadas',antes); render();
+};
+$('menuCerrar').onclick=()=>$('menu').close();
+$('ejemplo').onclick=()=>{
+  if(Object.keys(casas).length)return;
+  const t=Date.now();
+  ['blanco','amarillo','naranja','rojo'].forEach((c,i)=>{const id='c'+t.toString(36)+i+Math.random().toString(36).slice(2,6); poner(id,{id,name:'C'+(i+1),color:c,ciudad:tab,end:t,dur:0,created:t+i});});
+  render();
+};
+function pintarFicha(){
+  const h=casas[enFicha], ahora=Date.now(), libre=h.end<=ahora, el=$('fichaTiempo');
+  const vent=libre&&!!h.dur&&h.end+VENTANA>ahora;
+  $('fichaColor').style.background=COLORES[h.color]||COLORES.blanco;
+  poneTexto($('fichaNombre'),String(h.name));
+  const min=String(new Date(h.end).getMinutes()).padStart(2,'0'), ban=!libre&&extendida(h);
+  $('xAlerta').hidden=!vent;
+  const clave=vent?(alertada(h,ahora)?'Alertada':'Puede abrir'):libre?'Disponible':min+(ban?' 🏳️':'');
+  el.classList.toggle('libre',libre&&!vent);
+  el.style.color=vent?'var(--warn)':'';
+  if(el.dataset.v===clave)return;
+  el.dataset.v=clave;
+  if(libre)el.textContent=clave;else{const x=document.createElement('small');x.textContent='xx:';el.replaceChildren(x,clave);}
+}
+$('tablero').onclick=e=>{
+  const b=e.target.closest('.sel-btn'); if(!b)return;
+  const id=b.closest('.casa').dataset.id; if(!casas[id])return;
+  b.blur(); enFicha=id; pintarFicha(); $('ficha').showModal();
+};
+const soltar=()=>setTimeout(()=>{const a=document.activeElement;if(a&&a.closest('.casa'))a.blur();});
+$('ficha').addEventListener('close',soltar);
+$('dlgHora').addEventListener('close',soltar);
+$('xCerrar').onclick=()=>$('ficha').close();
+function actuar(tipo){const id=enFicha;$('ficha').close();accion(id,tipo);}
+$('xForzar').onclick=()=>actuar('forzar');
+$('xMas').onclick=()=>actuar('reiniciar');
+$('xAlerta').onclick=()=>actuar('alerta');
+$('xHora').onclick=()=>{$('ficha').close();if(casas[enFicha])abrirHora(enFicha);};
+
+/* ---------- poner la hora en que se forzó ---------- */
+let casaHora=null;
+function calcular(){
+  const v=$('hHora').value; if(!v)return null;
+  const [H,M]=v.split(':').map(Number), ahora=Date.now(), d=new Date();
+  d.setHours(H,M,0,0);
+  if(d.getTime()>ahora)d.setDate(d.getDate()-1); /* p. ej. 23:50 puesto pasada la medianoche */
+  const forced=d.getTime(); if(ahora-forced>12*60*MIN)return null;
+  const dur=ESPERA+($('hExtra').checked?EXTRA:0);
+  return {forced,dur,end:forced+dur,ext:$('hExtra').checked,alert:null};
+}
+function vistaPrevia(){
+  const c=calcular(); $('hOk').disabled=!c;
+  const q=c&&c.end-Date.now();
+  $('hVista').textContent=!c?'Esa hora todavía no llega. Revisa a. m. / p. m.':q>0?'Abre entre '+hora(c.end)+' y '+hora(c.end+VENTANA):c.end+VENTANA>Date.now()?'Puede abrir ya (segura a las '+hora(c.end+VENTANA)+')':'Ya está disponible desde las '+hora(c.end+VENTANA);
+  $('hVista').style.color=!c||q>PRONTO?'var(--bad)':q>0||c.end+VENTANA>Date.now()?'var(--warn)':'var(--ok)';
+}
+function abrirHora(id){
+  casaHora=id; const d=new Date();
+  $('hTitulo').textContent=casas[id].name+': ¿a qué hora la forzaste?';
+  $('hHora').value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  $('hExtra').checked=false; vistaPrevia(); $('dlgHora').showModal();
+}
+$('hHora').oninput=$('hExtra').onchange=vistaPrevia;
+$('hCancelar').onclick=()=>$('dlgHora').close();
+$('formHora').onsubmit=e=>{
+  e.preventDefault();
+  const h=casas[casaHora], c=calcular(); if(!c)return vistaPrevia();
+  if(h){poner(h.id,{...h,...c});vistas[h.id]=c.end<=Date.now();avisar(h.name+': hora guardada',[h.id,{...h}]);}
+  $('dlgHora').close(); render();
+};
+
+/* ---------- temporizadores rápidos (independientes de las casas) ---------- */
+const RKEY='casas.rapidos.v1';
+let rapidos=[{id:'r1',dur:5*MIN,end:null},{id:'r2',dur:10*MIN,end:null}];
+try{const g=JSON.parse(localStorage.getItem(RKEY)||'null');if(Array.isArray(g)&&g.length===2)rapidos=g.map((x,i)=>({...rapidos[i],dur:x.dur||rapidos[i].dur,end:x.end||null}));}catch(e){}
+const guardarRap=()=>{try{localStorage.setItem(RKEY,JSON.stringify(rapidos.map(t=>({id:t.id,dur:t.dur,end:t.end}))));}catch(e){}};
+/* Si terminó con la app cerrada, vuelve a su estado inicial sin sonar. */
+rapidos.forEach(t=>{if(t.end&&t.end<=Date.now())t.end=null;}); guardarRap();
+const mmss=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+const rapBtn=i=>'<button class="rap" data-i="'+i+'"><svg aria-hidden="true"><rect class="fon"/><rect class="pro" pathLength="100" stroke-dasharray="100"/></svg><span class="val"></span></button>';
+$('rapPar').innerHTML=rapBtn(0)+'<button id="crono" aria-label="Cronómetro"><span id="cronoVal">00:00</span></button>'+rapBtn(1);
+const listoHasta=[0,0], confirmar=[0,0];
+function pintarRap(){
+  const ahora=Date.now();
+  rapidos.forEach((t,i)=>{
+    const el=$('rapPar').querySelector('.rap[data-i="'+i+'"]');
+    if(t.end&&t.end<=ahora){ /* llegó a 00:00: aviso y vuelta al estado inicial, sin repetir */
+      t.end=null; guardarRap(); listoHasta[i]=ahora+1500;
+      if(i===0)sonarFin();
+      if(i===0){const e=$('libre');e.hidden=true;void e.offsetWidth;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,3000);} if(sonido&&i!==0)pitar(); try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
+    }
+    const resta=t.end?t.end-ahora:0, on=resta>0;
+    el.classList.toggle('on',on);
+    el.classList.toggle('pronto',on&&resta<=60000);
+    el.classList.toggle('listo',!on&&listoHasta[i]>ahora);
+    const preg=on&&confirmar[i]>ahora;
+    el.classList.toggle('preg',preg);
+    poneTexto(el.querySelector('.val'),preg?'¿Cancelar?':mmss(on?resta:t.dur));
+    /* Contorno que se consume alrededor del botón conforme pasa el tiempo. */
+    const w=el.clientWidth, h=el.clientHeight;
+    if(el.dataset.wh!==w+'x'+h){el.dataset.wh=w+'x'+h;el.querySelectorAll('rect').forEach(x=>{x.setAttribute('x',2);x.setAttribute('y',2);x.setAttribute('width',Math.max(0,w-4));x.setAttribute('height',Math.max(0,h-4));x.setAttribute('rx',28);});}
+    ponerAttr(el.querySelector('.pro'),'stroke-dashoffset',(on?100-Math.min(1,resta/t.dur)*100:100).toFixed(1));
+    el.setAttribute('aria-label','Temporizador '+mmss(t.dur)+(on?', faltan '+mmss(resta):', toca para iniciar; mantén pulsado para cambiar la duración'));
+  });
+}
+let rapEdit=0, pulsado=null, largo=false;
+$('rapPar').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.rap'); if(!b)return; largo=false;
+  clearTimeout(pulsado); pulsado=setTimeout(()=>{largo=true;rapEdit=+b.dataset.i;$('rapMin').value=Math.round(rapidos[rapEdit].dur/MIN);$('dlgRap').showModal();},550);
+});
+['pointerup','pointerleave','pointercancel'].forEach(n=>$('rapPar').addEventListener(n,()=>clearTimeout(pulsado)));
+$('rapPar').addEventListener('contextmenu',e=>e.preventDefault());
+/* Sonido de dinero para el de 5 min. Se arma un audio de «silencio + caja registradora» que empieza
+   con el toque, así el sonido llega a su hora aunque la pantalla esté bloqueada (si el sistema deja seguir el audio). */
+const SR=11025;
+let sonidoArchivo=null; /* aviso.wav: 8 bits, 11025 Hz, mono */
+fetch('aviso.wav').then(x=>x.ok?x.arrayBuffer():null).then(b=>{
+  if(!b)return; const d=new DataView(b); let o=12;
+  while(o+8<=b.byteLength){const id=String.fromCharCode(d.getUint8(o),d.getUint8(o+1),d.getUint8(o+2),d.getUint8(o+3)),len=d.getUint32(o+4,true);
+    if(id==='data'){const u=new Uint8Array(b,o+8,Math.min(len,b.byteLength-o-8)),f=new Float32Array(u.length);for(let i=0;i<u.length;i++)f[i]=(u[i]-128)/128;sonidoArchivo=f;return;}
+    o+=8+len+(len&1);}
+}).catch(()=>{});
+function cajaRegistradora(){
+  if(sonidoArchivo)return sonidoArchivo;
+  const n=Math.round(SR*1.3), a=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    const t=i/SR; let v=0;
+    if(t<.04)v+=(Math.random()*2-1)*.6*(1-t/.04);                 /* clic del cajón */
+    const tb=t-.06; if(tb>0){const e=Math.exp(-tb*5);            /* campana «ching» */
+      v+=e*(.5*Math.sin(2*Math.PI*2093*tb)+.35*Math.sin(2*Math.PI*2637*tb)+.25*Math.sin(2*Math.PI*3136*tb)+.15*Math.sin(2*Math.PI*4186*tb));}
+    for(const [ini,f] of [[.18,3520],[.27,3950],[.36,3300],[.47,4400]]){const tc=t-ini; if(tc>0&&tc<.12)v+=.22*Math.exp(-tc*40)*Math.sin(2*Math.PI*f*tc);} /* monedas */
+    a[i]=v;
+  }
+  return a;
+}
+let audioCaja=null, urlCaja=null, silCaja=0, audioFin=null, urlFin=null;
+/* Audio corto ya desbloqueado con el toque, para sonar al final cuando la app está abierta. */
+function wavDe(son,silMs){
+  const sil=Math.max(0,Math.round(silMs/1000*SR)), n=sil+son.length;
+  const buf=new ArrayBuffer(44+n), d=new DataView(buf), w=(o,t)=>{for(let k=0;k<t.length;k++)d.setUint8(o+k,t.charCodeAt(k));};
+  w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
+  d.setUint32(24,SR,true);d.setUint32(28,SR,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
+  const u8=new Uint8Array(buf,44); u8.fill(128,0,sil);
+  for(let i=0;i<son.length;i++)u8[sil+i]=Math.max(0,Math.min(255,Math.round(128+son[i]*127)));
+  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+}
+function desbloquearFin(){
+  try{
+    if(!audioFin){urlFin=wavDe(cajaRegistradora(),0);audioFin=new Audio(urlFin);audioFin.setAttribute('playsinline','');audioFin.preload='auto';}
+    audioFin.muted=true; const p=audioFin.play(); const listo=()=>{audioFin.pause();audioFin.currentTime=0;audioFin.muted=false;};
+    if(p&&p.then)p.then(listo).catch(()=>{audioFin.muted=false;}); else listo();
+  }catch(e){}
+}
+function sonarFin(){
+  /* Si el audio programado ya está sonando la caja, se deja; si no, se para y suena el corto. */
+  if(audioCaja&&!audioCaja.paused&&audioCaja.currentTime>=silCaja-0.3)return;
+  pararCaja();
+  let ok=false;
+  try{if(audioFin){audioFin.muted=false;audioFin.currentTime=0;const p=audioFin.play();ok=true;if(p&&p.catch)p.catch(()=>sonarCaja());}}catch(e){}
+  if(!ok)sonarCaja();
+}
+function prepararCaja(ms){
+  pararCaja(); desbloquearFin(); activarAudio();
+  if(ms>25*MIN)return false;
+  silCaja=ms/1000; urlCaja=wavDe(cajaRegistradora(),ms);
+  audioCaja=new Audio(urlCaja); audioCaja.setAttribute('playsinline','');
+  audioCaja.play().catch(()=>{audioCaja=null;});
+  try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Policía · 5:00',artist:'Cola de casas',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});}}catch(e){}
+  return true;
+}
+window.__caja={get fin(){return audioFin;},get audio(){return audioCaja;},son:()=>cajaRegistradora(),SR};
+function pararCaja(){try{if(audioCaja){audioCaja.pause();audioCaja.src='';}}catch(e){} audioCaja=null; if(urlCaja){URL.revokeObjectURL(urlCaja);urlCaja=null;}}
+function sonarCaja(){ /* con la app abierta y sin audio programado */
+  try{activarAudio();if(!audio)return;const son=cajaRegistradora(),b=audio.createBuffer(1,son.length,SR);b.copyToChannel(son,0);const src=audio.createBufferSource();src.buffer=b;src.connect(audio.destination);src.start();}catch(e){}
+}
+
+/* Cronómetro: toque = iniciar → parar → volver a 00:00. Guarda la hora de inicio. */
+const CKEY='casas.crono.v1';
+let crono={ini:null,fin:null};
+try{crono={...crono,...JSON.parse(localStorage.getItem(CKEY)||'{}')};}catch(e){}
+const guardarCrono=()=>{try{localStorage.setItem(CKEY,JSON.stringify(crono));}catch(e){}};
+function pintarReloj(){
+  const d=new Date(), h=d.getHours(), h12=h%12||12;
+  poneTexto($('rHora'),h12+':'+String(d.getMinutes()).padStart(2,'0'));
+  poneTexto($('rSeg'),String(d.getSeconds()).padStart(2,'0'));
+}
+function pintarCrono(){
+  const ms=crono.ini?(crono.fin||Date.now())-crono.ini:0, s=Math.floor(ms/1000), h=Math.floor(s/3600);
+  poneTexto($('cronoVal'),(h?h+':':'')+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));
+  $('crono').classList.toggle('on',!!crono.ini&&!crono.fin);
+  $('crono').classList.toggle('pausa',!!crono.fin);
+}
+$('crono').onclick=()=>{
+  if(!crono.ini)crono={ini:Date.now(),fin:null};
+  else if(!crono.fin)crono.fin=Date.now();
+  else crono={ini:null,fin:null};
+  guardarCrono(); pintarCrono();
+};
+$('rapPar').onclick=e=>{
+  const b=e.target.closest('.rap'); if(!b||largo){largo=false;return;}
+  const t=rapidos[+b.dataset.i], ahora=Date.now();
+  if(sonido)activarAudio();
+  const i=+b.dataset.i;
+  /* Activo: un toque pregunta «¿Cancelar?» y un segundo toque (en 3 s) lo detiene. */
+  if(t.end&&t.end>ahora){
+    if(confirmar[i]>ahora){confirmar[i]=0;t.end=null;guardarRap();if(i===0)pararCaja();}
+    else confirmar[i]=ahora+3000;
+    pintarRap(); return;
+  }
+  t.end=ahora+t.dur; confirmar[i]=0; guardarRap();
+  if(i===0)prepararCaja(t.dur);
+  if(i===0){const e=$('estrellas');e.hidden=true;void e.offsetWidth;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,1850);}
+  pintarRap();
+};
+$('rapCancelar').onclick=()=>$('dlgRap').close();
+$('formRap').onsubmit=e=>{
+  e.preventDefault();
+  const m=Math.round(+$('rapMin').value); if(!(m>=1&&m<=180)){$('formRap').reportValidity();return;}
+  const t=rapidos[rapEdit], nuevo=m*MIN;
+  if(t.end&&t.end>Date.now())t.end=t.end-t.dur+nuevo;
+  t.dur=nuevo; guardarRap(); $('dlgRap').close();
+  if(rapEdit===0&&t.end&&t.end>Date.now())prepararCaja(t.end-Date.now());
+  pintarRap();
+};
+addEventListener('storage',e=>{if(e.key===RKEY){try{rapidos=JSON.parse(e.newValue)||rapidos;}catch(x){}pintarRap();}});
+
+/* ---------- voltear 180° ---------- */
+let volteado=false; try{volteado=localStorage.getItem('casas.voltear')==='1';}catch(e){}
+function pintarVoltear(){document.documentElement.classList.toggle('volteado',volteado);$('voltear').setAttribute('aria-pressed',volteado);$('voltear').textContent='Voltear pantalla: '+(volteado?'sí':'no');}
+$('voltear').onclick=()=>{volteado=!volteado;try{localStorage.setItem('casas.voltear',volteado?'1':'0');}catch(e){}pintarVoltear();};
+pintarVoltear();
+
+/* ---------- sin conexión ---------- */
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+/* ---------- copiar y pegar casas entre la app de Claude y la web ---------- */
+$('bCopiar').onclick=async()=>{
+  const txt='CASAS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(Object.values(casas)))));
+  try{await navigator.clipboard.writeText(txt);$('bCopiar').textContent='Copiado ✓';}catch(e){$('bCopiar').textContent='No se pudo copiar';}
+  setTimeout(()=>$('bCopiar').textContent='Copiar mis casas',2500);
+};
+$('bPegar').onclick=()=>{$('menu').close();$('pTexto').value='';$('pError').textContent='';$('dlgPegar').showModal();};
+$('pCancelar').onclick=()=>$('dlgPegar').close();
+$('formPegar').onsubmit=e=>{
+  e.preventDefault();
+  try{
+    const t=$('pTexto').value.trim(); if(!t.startsWith('CASAS1:'))throw 0;
+    const lista=JSON.parse(decodeURIComponent(escape(atob(t.slice(7)))));
+    if(!Array.isArray(lista))throw 0;
+    let n=0;
+    for(const h of lista){
+      if(!h||typeof h.id!=='string'||typeof h.name!=='string'||typeof h.end!=='number')continue;
+      const x={id:h.id.slice(0,60),name:h.name.slice(0,40),color:COLORES[h.color]?h.color:'blanco',end:h.end,dur:+h.dur||0,created:+h.created||Date.now(),
+        forced:typeof h.forced==='number'?h.forced:null,ext:!!h.ext,alert:typeof h.alert==='number'?h.alert:null};
+      if(CIUDAD[h.ciudad])x.ciudad=h.ciudad;
+      poner(x.id,x); vistas[x.id]=x.end<=Date.now(); n++;
+    }
+    if(!n)throw 0;
+    $('dlgPegar').close(); render();
+  }catch(x){$('pError').textContent='Eso no parece una copia de tus casas. Vuelve a copiarla e inténtalo.';}
+};
+
+/* ---------- reloj ---------- */
+/* Ahorro de batería: se actualiza una vez por segundo, justo al cambiar el segundo, y se detiene en segundo plano. */
+let tTick=0;
+function tick(){render();pintarRap();pintarCrono();pintarReloj();clearTimeout(tTick);tTick=setTimeout(tick,1000-Date.now()%1000+15);} /* en segundo plano el sistema ya lo frena */
+tick();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;tick();flush();if(sonido)activarAudio();});
+addEventListener('online',flush);
+addEventListener('storage',e=>{if(e.key===KEY&&!col){leerLocal();pintarSonido();render();}});
+pintarSonido(); estado(); render(); pintarRap(); pintarCrono(); pintarReloj(); conectar();
+})();
+</script>
+</body>
+</html>
